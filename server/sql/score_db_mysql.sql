@@ -642,7 +642,7 @@ BEGIN
   SELECT p.student_id, s.class_name INTO v_sid, v_cls
     FROM user_profiles p
     JOIN students s ON s.student_id = p.student_id
-   WHERE p.owner_id = v_uid AND p.role IN ('student','admin')
+   WHERE p.owner_id = v_uid AND p.role = 'student'
    LIMIT 1;
   IF v_sid IS NULL THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '当前账号未绑定学生身份（或学籍缺少班级信息）';
@@ -734,9 +734,9 @@ BEGIN
       END IF;
       IF v_score IS NULL THEN
         SET v_total = NULL;
-        -- 「完成」状态：认定型实践课（美育/志愿/社会实践）或无绩点模式导入的已结业课
-        -- —— 学分认定完成，成绩与绩点均不入库；其余留空成绩一律按在修
-        IF v_state IN ('完成','已修','已认定') THEN
+        -- 认定型实践课（美育实践/志愿服务/社会实践）：模板状态列写「完成」= 学分已认定，
+        -- 成绩栏仍留空（这类课不打分）；其余留空成绩一律按在修
+        IF v_state IN ('完成','已修','已认定') AND v_name REGEXP '美育实践|志愿服务|社会实践' THEN
           SET v_status = '正常';
         ELSE
           SET v_status = '在修';
@@ -878,7 +878,7 @@ BEGIN
   SELECT p.student_id, s.class_name INTO v_sid, v_cls
     FROM user_profiles p
     JOIN students s ON s.student_id = p.student_id
-   WHERE p.owner_id = v_uid AND p.role IN ('student','admin')
+   WHERE p.owner_id = v_uid AND p.role = 'student'
    LIMIT 1;
   IF v_sid IS NULL THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '当前账号未绑定学生身份';
@@ -995,7 +995,7 @@ BEGIN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '需要先登录';
   END IF;
   SELECT p.student_id INTO v_sid FROM user_profiles p
-   WHERE p.owner_id = v_uid AND p.role IN ('student','admin')
+   WHERE p.owner_id = v_uid AND p.role = 'student'
    LIMIT 1;
   IF v_sid IS NULL THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '当前账号未绑定学生身份';
@@ -1063,7 +1063,7 @@ BEGIN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '需要先登录';
   END IF;
   SELECT p.student_id INTO v_sid FROM user_profiles p
-   WHERE p.owner_id = v_uid AND p.role IN ('student','admin')
+   WHERE p.owner_id = v_uid AND p.role = 'student'
    LIMIT 1;
   IF v_sid IS NULL THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '当前账号未绑定学生身份';
@@ -1104,7 +1104,7 @@ BEGIN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '需要先登录';
   END IF;
   SELECT p.student_id INTO v_sid FROM user_profiles p
-   WHERE p.owner_id = v_uid AND p.role IN ('student','admin')
+   WHERE p.owner_id = v_uid AND p.role = 'student'
    LIMIT 1;
   IF v_sid IS NULL THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '当前账号未绑定学生身份';
@@ -1162,7 +1162,7 @@ BEGIN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '需要先登录';
   END IF;
   SELECT p.student_id INTO v_sid FROM user_profiles p
-   WHERE p.owner_id = v_uid AND p.role IN ('student','admin')
+   WHERE p.owner_id = v_uid AND p.role = 'student'
    LIMIT 1;
   IF v_sid IS NULL THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '当前账号未绑定学生身份';

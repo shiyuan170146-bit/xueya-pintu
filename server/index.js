@@ -29,12 +29,13 @@ const TABLES = {
   scores: ['score_id', 'student_id', 'arrange_id', 'usual_score', 'exam_score', 'total_score', 'gp', 'count_gp', 'status', 'is_archived', 'updated_at'],
   user_profiles: ['id', 'owner_id', 'real_name', 'role', 'student_id', 'phone', 'demo_mode', 'created_at', 'updated_at'],
   operation_logs: ['log_id', 'user_id', 'module', 'action', 'detail', 'ip', 'operate_time'],
+  sudoku_saves: ['owner_id', 'data', 'updated_at'],
 }
 
 /* 各表主键：写入后按主键回读整行 */
 const PKS = {
   plan_categories: 'code', plan_courses: 'code', students: 'student_id', courses: 'course_id',
-  course_arrangements: 'arrange_id', scores: 'score_id', user_profiles: 'id', operation_logs: 'log_id',
+  course_arrangements: 'arrange_id', scores: 'score_id', user_profiles: 'id', operation_logs: 'log_id', sudoku_saves: 'owner_id',
 }
 
 /* 写权限：表 -> 允许的角色 */
@@ -42,11 +43,11 @@ const WRITE_ROLES = {
   students: ['admin'], courses: ['admin'],
   course_arrangements: ['admin'], plan_categories: ['admin'], plan_courses: ['admin'],
   user_profiles: ['admin'],
-  scores: ['admin', 'student'], operation_logs: ['admin', 'student'],
+  scores: ['admin', 'student'], operation_logs: ['admin', 'student'], sudoku_saves: ['student', 'admin'],
 }
 
 /* 仅本人可见的表：强制按 owner_id 过滤 */
-const OWNER_ONLY = { user_profiles: 'owner_id' }
+const OWNER_ONLY = { user_profiles: 'owner_id', sudoku_saves: 'owner_id' }
 
 /* ---------------- HTTP 小工具 ---------------- */
 function json(res, code, obj) {
@@ -191,7 +192,8 @@ async function dbOp(uid, profile, table, op, body, isDemo) {
   if (isDemo && op !== 'select') throw new Error('演示模式为只读，不能修改数据')
   const role = profile ? profile.role : null
   const isWrite = op !== 'select'
-  if (isWrite) {
+  const SELF_SAVE = (table === 'sudoku_saves')  // 数独存档：任何已登录用户可写自己那份
+  if (isWrite && !SELF_SAVE) {
     const allowed = WRITE_ROLES[table] || []
     if (!role || !allowed.includes(role)) throw new Error('当前身份无权修改该数据（' + table + '）')
   }
@@ -220,6 +222,7 @@ async function dbOp(uid, profile, table, op, body, isDemo) {
         const o = { ...row }
         if (table === 'operation_logs') o.user_id = uid
         if (table === 'user_profiles') o.owner_id = uid
+        if (table === 'sudoku_saves') o.owner_id = uid
         return o
       })
       /* scores 写入强制归属本人学号，防止越权写入他人成绩 */
@@ -373,7 +376,7 @@ async function handle(req, res) {
   if (p === '/api/auth/logout') return json(res, 200, { data: {} })
 
   /* 演示模式：免注册一键进入只读演示账号（供同学/老师/面试官参观，写入一律被拒）。
-     演示学籍首次使用时复制一份吴胜男（2024315220127）的成绩作展示数据。 */
+     演示学籍首次使用时复制一份李华（0000000000000，演示数据）的成绩作展示数据。 */
   if (p === '/api/auth/demo' && req.method === 'POST') {
     const DEMO_UID = 'u_demo_public'
     const DEMO_SID = '9900000000001'
@@ -396,7 +399,7 @@ async function handle(req, res) {
       await query(
         `INSERT INTO scores (student_id, arrange_id, usual_score, exam_score, total_score, gp, count_gp, status)
          SELECT ?, arrange_id, usual_score, exam_score, total_score, gp, count_gp, status
-           FROM scores WHERE student_id = '2024315220127'`,
+           FROM scores WHERE student_id = '0000000000000'`,
         [DEMO_SID])
     }
     const profile = await getProfile(DEMO_UID)
